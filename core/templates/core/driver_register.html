@@ -1,0 +1,85 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Driver Registration | Taxi Booking{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+
+            <div class="card shadow-sm border-0 rounded-4 p-4">
+
+                <div class="text-center mb-4">
+                    <h3 class="fw-bold">Driver Registration</h3>
+                    <p class="text-muted">
+                        Register as a driver with Taxi Booking.
+                    </p>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" name="name"
+                               class="form-control"
+                               placeholder="Enter full name" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" name="email"
+                               class="form-control"
+                               placeholder="Enter email address" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            License Number
+                        </label>
+                        <input type="text" name="license_number"
+                               class="form-control"
+                               placeholder="Enter license number" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Phone Number
+                        </label>
+                        <input type="tel" name="mobile"
+                               class="form-control"
+                               placeholder="Enter phone number"
+                               maxlength="15" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password"
+                               class="form-control"
+                               placeholder="Create password"
+                               minlength="8" required>
+                    </div>
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+                        Register as Driver
+                    </button>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

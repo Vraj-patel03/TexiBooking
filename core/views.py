@@ -577,6 +577,7 @@ def customer_reset_password(request):
     return render(request, 'core/customer_reset_password.html')
 
 
+
 def customer_verify_otp(request):
     customer_id = request.session.get('customer_reset_id')
 
@@ -598,8 +599,20 @@ def customer_verify_otp(request):
         elif timezone.now() > otp_record.expires_at:
             messages.error(request, 'OTP has expired. Request a new OTP.')
 
+        elif otp_record.attempts >= 5:
+            messages.error(
+                request,
+                'Maximum OTP attempts reached. Request a new OTP.'
+            )
+
         elif not check_password(otp, otp_record.otp_hash):
-            messages.error(request, 'Invalid OTP. Please try again.')
+            otp_record.attempts += 1
+            otp_record.save(update_fields=['attempts'])
+
+            messages.error(
+                request,
+                f'Invalid OTP. {5 - otp_record.attempts} attempts remaining.'
+            )
 
         else:
             otp_record.is_used = True
@@ -667,6 +680,42 @@ def customer_forgot_password(request):
 
     return render(request, 'core/customer_forgot_password.html')
 
+
+
+def driver_register(request):
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip().lower()
+        license_number = request.POST.get('license_number', '').strip()
+        mobile = request.POST.get('mobile', '').strip()
+        password = request.POST.get('password', '')
+
+        if not all([name, email, license_number, mobile, password]):
+            messages.error(request, 'All fields are required.')
+
+        elif len(password) < 8:
+            messages.error(request, 'Password must be at least 8 characters.')
+
+        elif Driver.objects.filter(email__iexact=email).exists():
+            messages.error(request, 'Email is already registered.')
+
+        elif Driver.objects.filter(license_number__iexact=license_number).exists():
+            messages.error(request, 'License number is already registered.')
+
+        else:
+            driver = Driver(
+                name=name,
+                email=email,
+                license_number=license_number,
+                mobile=mobile
+            )
+            driver.set_password(password)
+            driver.save()
+
+            messages.success(request, 'Driver registration successful!')
+            return redirect('driver_register')
+
+    return render(request, 'core/driver_register.html')
 
 
 def customer_register(request):
