@@ -1,0 +1,68 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Driver Dashboard | Taxi Booking{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="card shadow-sm border-0 rounded-4 p-4">
+
+        <div class="mb-4">
+            <h3 class="fw-bold">Welcome, {{ driver.name }}!</h3>
+            <p class="text-muted">
+                Welcome to your driver dashboard.
+            </p>
+        </div>
+
+        <hr>
+
+        <h5 class="fw-bold mb-3">My Profile</h5>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3">
+                    <small class="text-muted">Full Name</small>
+                    <h6 class="mb-0">{{ driver.name }}</h6>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3">
+                    <small class="text-muted">Email Address</small>
+                    <h6 class="mb-0">{{ driver.email }}</h6>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3">
+                    <small class="text-muted">Phone Number</small>
+                    <h6 class="mb-0">{{ driver.mobile }}</h6>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3">
+                    <small class="text-muted">License Number</small>
+                    <h6 class="mb-0">{{ driver.license_number }}</h6>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="mt-4">
+            <form method="POST" action="{% url 'driver_logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">
+                    Logout
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

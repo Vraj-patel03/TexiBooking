@@ -43,4 +43,7 @@ urlpatterns = [
     path('customer-verify-otp/',views.customer_verify_otp,name='customer_verify_otp'),
     path('customer-reset-password/',views.customer_reset_password,name='customer_reset_password'),
     path('driver-register/',views.driver_register,name='driver_register'),
+    path('driver-login/',views.driver_login,name='driver_login'),
+    path('driver-dashboard/',views.driver_dashboard,name='driver_dashboard'),
+    path('driver-logout/', views.driver_logout, name='driver_logout'),
 ]

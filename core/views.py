@@ -1,4 +1,6 @@
 import secrets
+import re
+from django.core.validators import EmailValidator
 # pyrefly: ignore[missing-import]
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
@@ -15,6 +17,7 @@ from django.db.models import Q
 from datetime import timedelta
 from django.utils import timezone
 from django.conf import settings
+from django.core.exceptions import ValidationError
 
 
 # Allow only logged-in staff members
@@ -682,40 +685,106 @@ def customer_forgot_password(request):
 
 
 
+def driver_dashboard(request):
+    driver_id = request.session.get('driver_id')
+
+    if not driver_id:
+        return redirect('driver_login')
+
+    driver = Driver.objects.filter(id=driver_id).first()
+
+    if not driver:
+        request.session.pop('driver_id', None)
+        return redirect('driver_login')
+
+    return render(request, 'core/driver_dashboard.html', {
+        'driver': driver
+    })
+
+def driver_logout(request):
+    if request.method == 'POST':
+        request.session.pop('driver_id', None)
+        messages.success(request, 'You have logged out successfully.')
+
+    return redirect('driver_login')
+
+
+def driver_login(request):
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+        password = request.POST.get('password', '')
+
+        if not email or not password:
+            messages.error(request, 'Email and password are required.')
+
+        else:
+            driver = Driver.objects.filter(
+                email__iexact=email
+            ).first()
+
+            if driver and driver.check_password(password):
+                request.session.cycle_key()
+                request.session['driver_id'] = driver.id
+
+                messages.success(request, 'Login successful!')
+                return redirect('driver_dashboard')
+
+            messages.error(request, 'Invalid email or password.')
+
+    return render(request, 'core/driver_login.html')
+
+
 def driver_register(request):
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip().lower()
-        license_number = request.POST.get('license_number', '').strip()
+        license_number = request.POST.get('license_number', '').strip().upper()
         mobile = request.POST.get('mobile', '').strip()
         password = request.POST.get('password', '')
 
         if not all([name, email, license_number, mobile, password]):
             messages.error(request, 'All fields are required.')
 
-        elif len(password) < 8:
-            messages.error(request, 'Password must be at least 8 characters.')
-
-        elif Driver.objects.filter(email__iexact=email).exists():
-            messages.error(request, 'Email is already registered.')
-
-        elif Driver.objects.filter(license_number__iexact=license_number).exists():
-            messages.error(request, 'License number is already registered.')
-
         else:
-            driver = Driver(
-                name=name,
-                email=email,
-                license_number=license_number,
-                mobile=mobile
-            )
-            driver.set_password(password)
-            driver.save()
+            try:
+                EmailValidator()(email)
+            except ValidationError:
+                messages.error(request, 'Enter a valid email address.')
 
-            messages.success(request, 'Driver registration successful!')
-            return redirect('driver_register')
+            else:
+                if not re.fullmatch(r'[+]?[0-9]{10,15}', mobile):
+                    messages.error(request, 'Enter a valid phone number.')
+
+                elif len(password) < 8:
+                    messages.error(request, 'Password must be at least 8 characters.')
+
+                elif Driver.objects.filter(email__iexact=email).exists():
+                    messages.error(request, 'Email is already registered.')
+
+                elif Driver.objects.filter(
+                    license_number__iexact=license_number
+                ).exists():
+                    messages.error(request, 'License number is already registered.')
+
+                else:
+                    driver = Driver(
+                        name=name,
+                        email=email,
+                        license_number=license_number,
+                        mobile=mobile
+                    )
+
+                    driver.set_password(password)
+                    driver.save()
+
+                    messages.success(
+                        request,
+                        'Driver registered successfully!'
+                    )
+                    return redirect('driver_register')
 
     return render(request, 'core/driver_register.html')
+
 
 
 def customer_register(request):
