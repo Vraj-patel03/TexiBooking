@@ -7,7 +7,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import make_password, check_password
-from .models import AdminAccount, Customer, Driver, PasswordResetOTP
+from .models import AdminAccount, Customer, Driver, PasswordResetOTP, DriverPasswordResetOTP
 from django.core.mail import send_mail
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -18,6 +18,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.conf import settings
 from django.core.exceptions import ValidationError
+
 
 
 # Allow only logged-in staff members
@@ -816,3 +817,117 @@ def customer_register(request):
             return redirect('customer_register')
 
     return render(request, 'core/customer_register.html')
+
+def driver_forgot_password(request):
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+
+        if not email:
+            messages.error(request, 'Please enter your email address.')
+        else:
+            driver = Driver.objects.filter(email__iexact=email).first()
+
+            if not driver:
+                messages.error(request, 'No driver found with this email.')
+            else:
+                otp = str(secrets.randbelow(900000) + 100000)
+
+                DriverPasswordResetOTP.objects.filter(
+                    driver=driver,
+                    is_used=False
+                ).update(is_used=True)
+
+                DriverPasswordResetOTP.objects.create(
+                    driver=driver,
+                    otp_hash=make_password(otp),
+                    expires_at=timezone.now() + timedelta(minutes=5)
+                )
+
+                send_mail(
+                    subject='Driver Password Reset OTP',
+                    message=f'Your password reset OTP is {otp}. It expires in 5 minutes.',
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[driver.email],
+                    fail_silently=False,
+                )
+
+                request.session['driver_reset_id'] = driver.id
+
+                messages.success(
+                    request,
+                    'OTP generated and sent successfully. Check the console.'
+                )
+                return redirect('driver_verify_otp')
+
+    return render(request, 'core/driver_forgot_password.html')
+
+def driver_verify_otp(request):
+    driver_id = request.session.get('driver_reset_id')
+
+    if not driver_id:
+        messages.error(request, 'Please request a new OTP.')
+        return redirect('driver_forgot_password')
+
+    otp_record = DriverPasswordResetOTP.objects.filter(
+        driver_id=driver_id,
+        is_used=False
+    ).order_by('-created_at').first()
+
+    if not otp_record:
+        messages.error(request, 'No valid OTP found. Request a new OTP.')
+        return redirect('driver_forgot_password')
+
+    if request.method == 'POST':
+        otp = request.POST.get('otp', '').strip()
+
+        if otp_record.expires_at < timezone.now():
+            messages.error(request, 'OTP has expired. Request a new OTP.')
+        elif otp_record.attempts >= 5:
+            messages.error(request, 'Maximum attempts reached. Request a new OTP.')
+        elif check_password(otp, otp_record.otp_hash):
+            otp_record.is_used = True
+            otp_record.save(update_fields=['is_used'])
+
+            request.session['verified_driver_reset_id'] = driver_id
+            return redirect('driver_reset_password')
+        else:
+            otp_record.attempts += 1
+            otp_record.save(update_fields=['attempts'])
+            messages.error(request, 'Invalid OTP. Please try again.')
+
+    return render(request, 'core/driver_verify_otp.html')
+
+def driver_reset_password(request):
+    driver_id = request.session.get('verified_driver_reset_id')
+
+    if not driver_id:
+        messages.error(request, 'Please verify your OTP first.')
+        return redirect('driver_forgot_password')
+
+    driver = Driver.objects.filter(id=driver_id).first()
+
+    if not driver:
+        request.session.pop('verified_driver_reset_id', None)
+        return redirect('driver_forgot_password')
+
+    if request.method == 'POST':
+        password = request.POST.get('password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if not password or not confirm_password:
+            messages.error(request, 'All fields are required.')
+        elif len(password) < 8:
+            messages.error(request, 'Password must be at least 8 characters.')
+        elif password != confirm_password:
+            messages.error(request, 'Passwords do not match.')
+        else:
+            driver.set_password(password)
+            driver.save()
+
+            request.session.pop('verified_driver_reset_id', None)
+            request.session.pop('driver_reset_id', None)
+
+            messages.success(request, 'Password reset successfully. Please login.')
+            return redirect('driver_login')
+
+    return render(request, 'core/driver_reset_password.html')
