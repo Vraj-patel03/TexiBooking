@@ -1,0 +1,50 @@
+
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Taxi Details</h2>
+        <a href="{% url 'taxis' %}" class="btn btn-secondary">
+            Back to Taxis
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title mb-4">{{ taxi.number }}</h5>
+
+            <p><strong>Taxi Number:</strong> {{ taxi.number }}</p>
+            <p><strong>Type:</strong> {{ taxi.type }}</p>
+            <p><strong>Source:</strong> {{ taxi.source }}</p>
+            <p><strong>Destination:</strong> {{ taxi.destination }}</p>
+            <p><strong>Price:</strong> ₹{{ taxi.price }}</p>
+
+            <p>
+                <strong>Availability:</strong>
+                {% if taxi.availability %}
+                    <span class="badge bg-success">Available</span>
+                {% else %}
+                    <span class="badge bg-danger">Unavailable</span>
+                {% endif %}
+            </p>
+
+            <p>
+                <strong>Assigned Driver:</strong>
+                {% if taxi.driver %}
+                    {{ taxi.driver.name }}
+                {% else %}
+                    Not Assigned
+                {% endif %}
+            </p>
+
+            <a href="{% url 'taxi_edit' taxi.id %}"
+               class="btn btn-warning">
+                Edit Taxi
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

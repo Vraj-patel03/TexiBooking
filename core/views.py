@@ -7,7 +7,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import make_password, check_password
-from .models import AdminAccount, Customer, Driver, PasswordResetOTP, DriverPasswordResetOTP
+from .models import AdminAccount, Customer, Driver, PasswordResetOTP, DriverPasswordResetOTP, Taxi
 from django.core.mail import send_mail
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -18,7 +18,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.conf import settings
 from django.core.exceptions import ValidationError
-
+from .forms import TaxiForm
 
 
 # Allow only logged-in staff members
@@ -931,3 +931,68 @@ def driver_reset_password(request):
             return redirect('driver_login')
 
     return render(request, 'core/driver_reset_password.html')
+
+
+@login_required(login_url='login')
+@admin_required
+def taxi_create(request):
+    form = TaxiForm(request.POST or None)
+
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Taxi added successfully.')
+            return redirect('taxis')
+
+    return render(request, 'core/taxi_create.html', {
+        'form': form
+    })
+
+@login_required(login_url='login')
+@admin_required
+def taxis_view(request):
+    taxis = Taxi.objects.select_related('driver').all().order_by('number')
+
+    return render(request, 'core/taxis.html', {
+        'taxis': taxis
+    })
+
+@login_required(login_url='login')
+@admin_required
+def taxi_detail(request, taxi_id):
+    taxi = get_object_or_404(
+        Taxi.objects.select_related('driver'),
+        id=taxi_id
+    )
+
+    return render(request, 'core/taxi_detail.html', {
+        'taxi': taxi
+    })
+
+@login_required(login_url='login')
+@admin_required
+def taxi_edit(request, taxi_id):
+    taxi = get_object_or_404(Taxi, id=taxi_id)
+    form = TaxiForm(request.POST or None, instance=taxi)
+
+    if request.method == 'POST':
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Taxi updated successfully.')
+            return redirect('taxis')
+
+    return render(request, 'core/taxi_edit.html', {
+        'form': form,
+        'taxi': taxi
+    })
+
+@login_required(login_url='login')
+@admin_required
+def taxi_delete(request, taxi_id):
+    taxi = get_object_or_404(Taxi, id=taxi_id)
+
+    if request.method == 'POST':
+        taxi.delete()
+        messages.success(request, 'Taxi deleted successfully.')
+
+    return redirect('taxis')

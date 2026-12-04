@@ -49,4 +49,9 @@ urlpatterns = [
     path('driver-forgot-password/',views.driver_forgot_password,name='driver_forgot_password'),
     path('driver-verify-otp/',views.driver_verify_otp,name='driver_verify_otp'),
     path('driver-reset-password/',views.driver_reset_password,name='driver_reset_password'),
+    path('taxis/', views.taxis_view, name='taxis'),
+    path('taxis/add/', views.taxi_create, name='taxi_create'),
+    path('taxis/<int:taxi_id>/', views.taxi_detail, name='taxi_detail'),
+    path('taxis/<int:taxi_id>/edit/', views.taxi_edit, name='taxi_edit'),
+    path('taxis/<int:taxi_id>/delete/', views.taxi_delete, name='taxi_delete'),
 ]

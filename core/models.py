@@ -79,3 +79,22 @@ class PasswordResetOTP(models.Model):
 
     def __str__(self):
         return f"Password Reset OTP - {self.customer.email}"
+
+
+class Taxi(models.Model):
+    number = models.CharField(max_length=20, unique=True)
+    type = models.CharField(max_length=50)
+    source = models.CharField(max_length=150)
+    destination = models.CharField(max_length=150)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    availability = models.BooleanField(default=True)
+    driver = models.ForeignKey(
+        Driver,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='taxis'
+    )
+
+    def __str__(self):
+        return self.number
